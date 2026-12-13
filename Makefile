@@ -214,7 +214,7 @@ OBJCOPY = arm-none-eabi-objcopy
 SIZE = arm-none-eabi-size
 
 AUTHOR_STRING := SOS
-VERSION_STRING := 1.0
+VERSION_STRING := 1.1
 #VERSION_STRING := 230930b
 
 
