@@ -129,6 +129,7 @@ const t_menu_item MenuList[] =
 #ifdef ENABLE_SOS_BEACON
 	{"SOSLED", VOICE_ID_INVALID,                       MENU_SOS_LED       }, // SOS flashlight sync
 	{"SOSInt", VOICE_ID_INVALID,                       MENU_SOS_INT       }, // SOS TX interval
+	{"SOSMod", VOICE_ID_INVALID,                       MENU_SOS_MOD       }, // SOS single/multi freq mode
 #endif
 #ifdef ENABLE_RXTX_BEACON
 	{"RXTXTm", VOICE_ID_INVALID,                       MENU_RXTX_TIME     }, // RXTX auto-reply TX duration
@@ -209,11 +210,18 @@ const char gSubMenu_SAVE[][4] =
 		"60 sec",
 		"120 sec"
 	};
+
+	const char gSubMenu_SOS_MOD[][6] =
+	{
+		"CUR",
+		"MULTI"
+	};
 #endif
 
 #ifdef ENABLE_RXTX_BEACON
 	const char gSubMenu_RXTX_TIME[][8] =
 	{
+		"10 sec",
 		"15 sec",
 		"30 sec",
 		"60 sec",
@@ -818,6 +826,10 @@ void UI_DisplayMenu(void)
 			#ifdef ENABLE_SOS_BEACON
 				case MENU_SOS_INT:
 					strcpy(String, gSubMenu_SOS_INT[gSubMenuSelection]);
+					break;
+
+				case MENU_SOS_MOD:
+					strcpy(String, gSubMenu_SOS_MOD[gSubMenuSelection]);
 					break;
 			#endif
 

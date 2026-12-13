@@ -609,24 +609,27 @@ void BOARD_EEPROM_Init(void)
 	#ifdef ENABLE_SOS_BEACON
 		if (Data[2] == 0xFF)
 		{
-			gEeprom.SOS_LED_ENABLE = true;
-			gEeprom.SOS_INTERVAL   = 1; // 60 sec default
+			gEeprom.SOS_LED_ENABLE = false; // OFF default
+			gEeprom.SOS_INTERVAL   = 1;     // 60 sec default
+			gEeprom.SOS_MULTI_FREQ = false; // CUR default
 		}
 		else
 		{
 			gEeprom.SOS_LED_ENABLE = (Data[2] & 1u) ? true : false;
 			uint8_t sosInt         = (Data[2] >> 1) & 3u;
 			gEeprom.SOS_INTERVAL   = (sosInt < 3) ? sosInt : 1;
+			gEeprom.SOS_MULTI_FREQ = (Data[2] & (1u << 7)) ? true : false;
 		}
 	#endif
 	#ifdef ENABLE_RXTX_BEACON
-		if (Data[2] == 0xFF || ((Data[2] & (1u << 5)) == 0))
+		if (Data[2] == 0xFF || ((Data[2] & (1u << 6)) == 0))
 		{
-			gEeprom.RXTX_TX_TIME = 1; // 30 sec default
+			gEeprom.RXTX_TX_TIME = 0; // 10 sec default
 		}
 		else
 		{
-			gEeprom.RXTX_TX_TIME = (Data[2] >> 3) & 3u;
+			uint8_t rxtxTime     = (Data[2] >> 3) & 7u;
+			gEeprom.RXTX_TX_TIME = (rxtxTime < 5) ? rxtxTime : 0;
 		}
 	#endif
 	gEeprom.TX_VFO                         = (Data[3] <  2) ? Data[3] : 0;

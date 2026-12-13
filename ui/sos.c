@@ -25,10 +25,19 @@ void UI_DisplaySOS(void)
 	// Line 0: Title
 	UI_PrintString("SOS BEACON", 2, 127, 0, 8);
 
-	// Line 2: Current TX frequency
+	// Line 2: Current TX frequency + CUR or slot index (e.g. "145.00000 MHz 2/4")
 	const uint32_t freq = gTxVfo->pTX->Frequency;
-	sprintf(String, "%3u.%05u MHz", freq / 100000u, freq % 100000u);
-	UI_PrintStringSmall(String, 18, 0, 2);
+	if (gEeprom.SOS_MULTI_FREQ && gSosSlotCount > 1u)
+	{
+		sprintf(String, "%3u.%05u MHz %u/%u",
+			freq / 100000u, freq % 100000u,
+			gSosSlotIndex + 1u, gSosSlotCount);
+	}
+	else
+	{
+		sprintf(String, "%3u.%05u MHz CUR", freq / 100000u, freq % 100000u);
+	}
+	UI_PrintStringSmall(String, 4, 0, 2);
 
 	// Line 3: Status (TX / RX / Blocked / Countdown)
 	if (gSosTransmitting)
@@ -50,14 +59,15 @@ void UI_DisplaySOS(void)
 	}
 	UI_PrintStringSmall(String, 4, 0, 3);
 
-	// Line 5: Configurable interval & LED state
-	sprintf(String, "Int:%3us  LED:%s",
+	// Line 5: Configurable interval, LED state & CUR/MUL mode
+	sprintf(String, "%3us LED:%s %s",
 		SOS_GetIntervalSeconds(),
-		gEeprom.SOS_LED_ENABLE ? "ON " : "OFF");
+		gEeprom.SOS_LED_ENABLE ? "ON " : "OFF",
+		gEeprom.SOS_MULTI_FREQ ? "MUL" : "CUR");
 	UI_PrintStringSmall(String, 4, 0, 5);
 
 	// Line 6: Compact key hint
-	UI_PrintStringSmall("^/v:Int 0/F1:LED EX", 2, 0, 6);
+	UI_PrintStringSmall("^/v:Int 0:LED *:Md", 1, 0, 6);
 
 	ST7565_BlitFullScreen();
 }

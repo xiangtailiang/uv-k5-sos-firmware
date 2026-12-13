@@ -16,6 +16,8 @@ extern bool     gSosTransmitting;
 extern bool     gSosTxBlocked;
 extern uint16_t gSosCountdown_500ms;
 extern uint16_t gSosTxCount;
+extern uint8_t  gSosSlotIndex;
+extern uint8_t  gSosSlotCount;
 
 uint16_t SOS_GetIntervalSeconds(void);
 void     SOS_ApplyFlashlight(void);

@@ -66,9 +66,10 @@ static uint16_t RXTX_GetTxDurationSeconds(void)
 {
 	switch (gEeprom.RXTX_TX_TIME)
 	{
-		case 0:  return 15u;
-		case 1:  return 30u;
-		case 2:  return 60u;
+		case 0:  return 10u;
+		case 1:  return 15u;
+		case 2:  return 30u;
+		case 3:  return 60u;
 		default: return 0u; // Follow system TOT
 	}
 }

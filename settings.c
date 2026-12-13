@@ -133,10 +133,12 @@ void SETTINGS_SaveSettings(void)
 	{
 		uint8_t beaconCfg = 0;
 		#ifdef ENABLE_SOS_BEACON
-			beaconCfg |= (gEeprom.SOS_LED_ENABLE ? 1u : 0u) | ((gEeprom.SOS_INTERVAL & 3u) << 1);
+			beaconCfg |= (gEeprom.SOS_LED_ENABLE ? 1u : 0u)
+			          | ((gEeprom.SOS_INTERVAL & 3u) << 1)
+			          | (gEeprom.SOS_MULTI_FREQ ? (1u << 7) : 0u);
 		#endif
 		#ifdef ENABLE_RXTX_BEACON
-			beaconCfg |= ((gEeprom.RXTX_TX_TIME & 3u) << 3) | (1u << 5);
+			beaconCfg |= ((gEeprom.RXTX_TX_TIME & 7u) << 3) | (1u << 6);
 		#endif
 		State[2] = beaconCfg;
 	}

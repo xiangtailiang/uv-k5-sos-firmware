@@ -272,10 +272,11 @@ typedef struct {
 	uint16_t              SQL_TONE;
 #ifdef ENABLE_SOS_BEACON
 	bool                  SOS_LED_ENABLE;
-	uint8_t               SOS_INTERVAL; // 0=30s, 1=60s, 2=120s
+	uint8_t               SOS_INTERVAL;   // 0=30s, 1=60s, 2=120s
+	bool                  SOS_MULTI_FREQ; // false=CUR (default), true=MULTI round-robin
 #endif
 #ifdef ENABLE_RXTX_BEACON
-	uint8_t               RXTX_TX_TIME; // 0=15s, 1=30s, 2=60s, 3=TOT
+	uint8_t               RXTX_TX_TIME; // 0=10s, 1=15s, 2=30s, 3=60s, 4=TOT
 #endif
 } EEPROM_Config_t;
 
