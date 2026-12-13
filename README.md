@@ -1,281 +1,100 @@
-# Open re-implementation of the Quansheng UV-K5 v2.1.27 firmware
+# UV-K5 V1 救援与自动应答信标定制固件（uv-k5-sos-firmware）
 
-<img src="images/radio_picture.jpg" width=300 align="right"/>
+<img src="images/radio_picture.jpg" width="260" align="right"/>
 
-This repository is a fork of [Egzumer firmware](https://github.com/egzumer/uv-k5-firmware-custom) plus my changes:
+本仓库基于开源项目 [kamilsss655/uv-k5-firmware-custom](https://github.com/kamilsss655/uv-k5-firmware-custom)（衍生自 Egzumer / OneOfEleven / DualTachyon）定制，**仅适用于泉盛 UV-K5 / UV-K5(8) / UV-K6 V1（`DP32G030` 主控）**。
 
-* `ENABLE_SPECTRUM_CHANNEL_SCAN` this enables spectrum channel scan mode (enter by going into memory mode and press F+5, this allows SUPER fast channel scanning (**4.5x faster than regular scanning**), regular scan of 200 memory channels takes roughly 18 seconds, **spectrum memory scan takes roughly 4 seconds**, if you have less channels stored i.e 50 - the spectrum memory scan will take only **1 second**
-* **NUNU Protocol** - message hopping mesh network functionality which allows to extend the range of infrastructure-less communications via intermediate stations (nodes), more info at [Mesh network](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/43-%E2%80%90-Mesh-network)
-* `ENABLE_ENCRYPTION` - ChaCha20 256 bit encryption for the messenger, more info at [Encryption](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/44-%E2%80%90-Encryption#details)
-* Fixed AM AGC so **AM demodulation is crystal clear**, no audible clicks, no need for `AM_FIX`.
-* `RxOff` menu setting offsets the receive frequency by any specified amount in the range of `0-150Mhz` for use with upconverters. Allows to fine tune frequency (in `1kHz` steps) as opposed to other implementations that use hardcoded offsets. (**IMPORTANT: Make sure you set this value to 0 if not using an upconverter, when used for the first time. Otherwise it might load some random offset from EEPROM.**)
-* `ENABLE_SPECTRUM_COPY_VFO` allowing to exit the spectrum and fine tuning screen with PTT button and copy current peak frequency, modulation, step, bandwidth to VFO. Also entering spectrum will carry these settings from VFO (full integration). Now to enter fine tuning screen in spectrum press MENU button. This allows you to save and respond to the frequencies found much faster.
-* `ENABLE_SPECTRUM_SHOW_CHANNEL_NAME` shows channel number and channel name of the peak frequency in spectrum
-* `ENABLE_ADJUSTABLE_RX_GAIN_SETTINGS` keeps the rx gain settings set in spectrum mode after exit (otherwise these are always overwritten to default value), this makes much more sense considering that we have a radio with user adjustable gain so why not use it to adjust to current radio conditions, maximum gain allows to greatly increase reception in scan memory channels mode (in this configuration default gain settings are only set at boot and when exiting AM modulation mode to set it to sane value after am fix)
-* `VOXSen` fixed and improved VOX sensitivity setting from menu. Added `VoxDel` - VOX delay setting allowing to set value to `0` for no VOX delay which might be useful for packet radio enthusiasts (APRS etc.).
-* `SqTone` configurable squelch tail tones and 180* phase shift tail when in CTCSS mode
-
-> [!NOTE]
-> You might be interested in my new open-source project [ESPRI](https://github.com/kamilsss655/ESPRI).
-
-> [!TIP]
-> Due to recent CHIRP update many custom firmwares (including this one) are not supported and require a custom [uvk5-chirp-driver](https://github.com/kamilsss655/uvk5-chirp-driver).
-
-> [!WARNING]
-> By using the firmware provided, users are responsible for ensuring compliance with all local laws and regulations governing the use of such technology. The author of the firmware shall not be held liable for any misuse or unlawful activities conducted by the user. It is the user's sole responsibility to use the firmware in a legal and responsible manner. By proceeding to use the firmware, users agree to abide by all applicable laws and regulations. Please note that this firmware has been created for scientific research purposes only.
-The firmware provided does not come with any form of warranty, express or implied. Users understand that there is a risk that the firmware may potentially brick their radio device. The author of the firmware shall not be held responsible for any damage caused to the user's radio device as a result of using the firmware. By proceeding to use the firmware, users agree to do so at their own risk and understand that the author will not be liable for any adverse consequences that may arise. It is the user's responsibility to proceed with caution and understand the potential risks involved in using the firmware.
+> [!IMPORTANT]
+> 预编译固件请直接前往 [Releases](https://github.com/xiangtailiang/uv-k5-sos-firmware/releases) 下载（提供 `firmware.bin` 与 `firmware.packed.bin`）。
 
 ---
 
-## Table of Contents
-* [Videos](#videos)
-* [Main Features](#main-features)
-* [Manual](#manual)
-* [Radio Performance](#radio-performance)
-* [User Customization](#user-customization)
-* [Compiler](#compiler)
-* [Building](#building)
-* [Credits](#credits)
-* [How to contribute](#how-to-contribute)
-* [License](#license)
+## 核心特色
+
+### 1. SOS 灾难救援信标模式（`ENABLE_SOS_BEACON`）
+- **标准摩斯电码间歇呼救**：循环发射标准 `SOS`（`... --- ...` × 2 遍，800 Hz 单音，约 5.8 秒/次），发射时自动静音麦克风；
+- **省电续航与双向监听**：发射间隔期间自动切回 **RX 接收监听** 并允许省电休眠，既保护功放不发热、最大化续航，也能第一时间听见救援人员呼叫；
+- **信道礼让机制**：若检测到当前信道正在收到信号（如救援人员正在喊话），信标会自动延后发射，绝不压制对方语音；
+- **手电筒同步闪烁 SOS**：支持在主菜单或救援界面内一键实时开关；
+- **独立直观界面**：实时显示发射频点、发射次数、下次发射倒计时、间隔与手电筒状态。
+
+### 2. 带背景音监听的自动应答信标（`ENABLE_RXTX_BEACON`，状态栏 `RXTX`）
+- **手动进入待命，重启不留隐患**：需目标机提前手动开启进入 `RXTX` 待命，关机重启自动恢复普通模式；进入前自动校验当前信道发射合法性（频段 / FM 模式 / `RxOffs` / 电量）；
+- **精准触发与半双工防互顶**：另一台对讲机在同频（以及匹配 RX 亚音，若已设置）发射持续 **≥ 400ms** 触发；目标机等待对方松开 PTT 并延迟 **400ms** 切收缓冲后，自动切入发射状态并打开麦克风实时回传周围环境音；
+- **回传时长可配 & 防自激循环**：单次回传时长支持 `15s` / `30s`（默认）/ `60s` / `TOT`，结束后静默停发并进入 **1.5s 冷却期** 返回待命，支持重复触发；
+- **静默防误触设计**：待命与收发全程静音目标机喇叭、禁用 Roger 尾音与 DTMF 侧音、收发不主动亮背光；自动隔离 VOX / 双守候 / 扫描 / FM 并锁定当前主信道，屏蔽除 `EXIT` 外的所有按键，待命期间支持正常省电休眠；
+- **状态栏 `RXTX` 常驻标识**：状态栏中段独立显示紧凑 `RXTX` 图标，不遮挡左侧 `PS`/`R`/`T` 与右侧电压/电量显示。
+
+### 3. 保留的增强功能与裁剪项
+- **完整保留**：
+  - **增强版频谱分析仪（`F + 5`）**：支持信道名显示、**4.5 倍速信道扫描**（200 信道约 4 秒）、频谱峰值一键拷入 VFO；
+  - **FM 调频广播**（`F + 0`）；
+  - **AM 航空波段 AGC 优化**（无爆音，接收更清晰）与宽频接收（`ENABLE_WIDE_RX`）；
+  - **VOX 声控发射**（改进灵敏度与可调延迟 `VoxDel`）、**RSSI 信号条**、**Mic 音频电平条**、开机密码锁、单键信道拷贝至 VFO（`F + 1`）、可调静噪尾音（`SqTone`）、上变频偏移（`RxOffs`）。
+- **为腾出 60 KB Flash 空间所裁剪**：
+  - 关闭 `ENABLE_ENCRYPTION`（加密）、`ENABLE_MESSENGER`（短信/Mesh）与 `ENABLE_AIRCOPY`（无线对拷）。
 
 ---
-## Videos:
 
-Video showing FM reception in spectrum channel mode:
+## 快捷操作一览
 
-https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/a30c1031-a4c9-4021-8c44-c7532e354d27
+### SOS 救援信标模式
+| 操作 | 说明 |
+| --- | --- |
+| 主屏 **短按 `F` → 长按 `9`**（约 0.5–1 秒） | 进入 `SOS BEACON` 界面（2 秒缓冲后首次发射；直接长按 `9` 或 `F + 短按 9` 仍保留原 `1 Call` 功能） |
+| **`0`** 或 侧键 **`FN1`** | 实时切换手电筒同步闪烁 SOS（`LED:ON` / `LED:OFF`，自动保存） |
+| **`▲` / `▼`** | 实时切换发射间隔（`30s` / `60s` / `120s`，默认 `60s`，自动保存） |
+| **`M`（MENU）** | 立即触发一次 SOS 发射（便于假负载测试） |
+| **`EXIT`** 或 **`PTT`** | 立即停发、关闭手电筒并退出救援模式 |
 
-Video showing AM reception in spectrum channel mode:
+### RXTX 自动应答监听信标模式
+| 操作 | 说明 |
+| --- | --- |
+| 主屏 **短按 `F` → 长按 `8`**（约 0.5 秒） | 进入 `RXTX` 待命模式，状态栏显示 `RXTX`（直接长按 `8` 或 `F + 短按 8` 仍保留原倒频功能） |
+| 另一台同频（+ 匹配亚音）按住 PTT 约 0.5–1 秒后松手 | 目标机约 0.4 秒后自动开麦回传环境音，结束后自动返回待命 |
+| **`EXIT`** | 立即停发、恢复原双守候 / VOX 状态并退出（息屏时亦只需按一次 `EXIT`） |
 
-https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/638a9985-b808-4cbf-9b98-628df64dba46
+### 新增主菜单配置项
+以下配置共同保存在 EEPROM 空闲字节 `0x0EAA`，不破坏原有信道与出厂校准数据：
 
-Video showing FM reception in spectrum channel mode:
+| 菜单项 | 可选项 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `SOSLED` | `OFF` / `ON` | `ON` | SOS 模式下手电筒同步闪烁默认开关 |
+| `SOSInt` | `30 sec` / `60 sec` / `120 sec` | `60 sec` | SOS 发射间隔 |
+| `RXTXTm` | `15 sec` / `30 sec` / `60 sec` / `TOT` | `30 sec` | RXTX 每次被触发后的自动回传时长 |
 
-https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/a106f5cb-8794-4149-9cbb-2f672c0c5b39
+---
 
-Video showing AM reception in VFO mode:
+## 刷机与编译
 
-[![Video showing AM reception in VFO mode](https://img.youtube.com/vi/GOZYdKd8wng/0.jpg)](https://www.youtube.com/shorts/GOZYdKd8wng)
+### 固件体积（v1.1-sos）
+- `firmware.bin`：**59,024 字节**（60 KB 上限下剩余 2,416 字节，适用于 `K5K1 Prog` / 命令行 `k5prog`）
+- `firmware.packed.bin`：**59,042 字节**（适用于 `K5K1 Prog` / 官方升级软件 / 网页刷机工具）
 
-Video showing SSB reception with a CB antenna mounted on the roof of a car:
-
-https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/d0e931ba-90ca-4644-b48e-4aace1d1842c
-
-Video of the NUNU Protocol enabling message hopping (available in v.21.0):
-
-https://github.com/user-attachments/assets/c9113fb5-de3a-47fe-88d5-c8b49d40b273
-
-https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/5392ce36-9308-4a54-a92c-a82474b4b0d5
-
-Video of the NUNU Protocol with 4 radios:
-
-https://github.com/kamilsss655/uv-k5-firmware-custom/assets/8842065/078dca54-b9aa-4930-bf19-0529c1c1791b
-
-## Main features:
-* many of OneOfEleven mods:
-   * AM fix, huge improvement in reception quality
-   * long press buttons functions replicating F+ action
-   * fast scanning
-   * channel name editing in the menu
-   * channel name + frequency display option
-   * shortcut for scan-list assignment (long press `5 NOAA`)
-   * scan-list toggle (long press `* Scan` while scanning)
-   * configurable button function selectable from menu
-   * battery percentage/voltage on status bar, selectable from menu
-   * longer backlight times
-   * mic bar
-   * RSSI s-meter
-   * more frequency steps
-   * squelch more sensitive
-* fagci spectrum analyzer (**F+5** to turn on)
-* some other mods introduced by egzumer:
-   * SSB demodulation (adopted from fagci)
-   * backlight dimming
-   * battery voltage calibration from menu
-   * better battery percentage calculation, selectable for 1600mAh or 2200mAh
-   * more configurable button functions
-   * long press MENU as another configurable button
-   * better DCS/CTCSS scanning in the menu (`* SCAN` while in RX DCS/CTCSS menu item)
-   * Piotr022 s-meter style
-   * restore initial freq/channel when scanning stopped with EXIT, remember last found transmission with MENU button
-   * reordered and renamed menu entries
-   * LCD interference crash fix
-* joaquimorg messenger
-
- ## Manual
-
- Please take a look at the [Wiki](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki) section for instructions, tips and more:
-
-* [Radio operation](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/10-%E2%80%90-Radio-operation)
-
-* [Menu](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/20-%E2%80%90-Menu)
-
-* [Button functions](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/30-%E2%80%90-Button-functions)
-
-* [Spectrum analyzer](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/40-%E2%80%90-Spectrum-analyzer)
-
-* [Messenger](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/42--%E2%80%90-Messenger)
-
-* [Mesh network](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/43-%E2%80%90-Mesh-network)
-
-* [Encryption](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/44-%E2%80%90-Encryption)
-
-* [FM broadcast radio receiver](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/50-%E2%80%90--FM-broadcast-radio-receiver)
-
-* [Flashing the firmware](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/60-%E2%80%90-Flashing-the-firmware)
-
-* [Differences from egzumer firmware](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/70-%E2%80%90-Differences-from-egzumer-firmware)
-
-* [Tips & Tricks and Known Issues](https://github.com/kamilsss655/uv-k5-firmware-custom/wiki/80-%E2%80%90-Tips-&-Tricks-and-Known-Issues)
-
-
-## Radio performance
-
-Please note that the Quansheng UV-Kx radios are not professional quality transceivers, their
-performance is strictly limited. The RX front end has no track-tuned band pass filtering
-at all, and so are wide band/wide open to any and all signals over a large frequency range.
-
-Using the radio in high intensity RF environments will most likely make reception anything but
-easy (AM mode will suffer far more than FM ever will), the receiver simply doesn't have a
-great dynamic range, which results in distorted AM audio with stronger RX'ed signals.
-There is nothing more anyone can do in firmware/software to improve that, once the RX gain
-adjustment I do (AM fix) reaches the hardwares limit, your AM RX audio will be all but
-non-existent (just like Quansheng's firmware).
-On the other hand, FM RX audio will/should be fine.
-
-But, they are nice toys for the price, fun to play with.
-
-## User customization
-
-You can customize the firmware by enabling/disabling various compile options, this allows
-us to remove certain firmware features in order to make room in the flash for others.
-You'll find the options at the top of "Makefile" ('0' = disable, '1' = enable) ..
-
+### 本地编译
+需安装 `arm-none-eabi-gcc` 工具链与 Python 3：
+```bash
+make clean && make
 ```
-ENABLE_CLANG                       := 0     **experimental, builds with clang instead of gcc (LTO will be disabled if you enable this)
-ENABLE_SWD                         := 0       only needed if using CPU's SWD port (debugging/programming)
-ENABLE_OVERLAY                     := 0       cpu FLASH stuff, not needed
-ENABLE_LTO                         := 1     **experimental, reduces size of compiled firmware but might break EEPROM reads (OVERLAY will be disabled if you enable this)
-
-ENABLE_UART                        := 1       without this you can't configure radio via PC !
-ENABLE_AIRCOPY                     := 0       easier to just enter frequency with butts
-ENABLE_FMRADIO                     := 1       WBFM VHF broadcast band receiver
-ENABLE_NOAA                        := 0       everything NOAA (only of any use in the USA)
-ENABLE_VOICE                       := 0       want to hear voices ?
-ENABLE_VOX                         := 1
-ENABLE_ALARM                       := 0       TX alarms
-ENABLE_TX1750                      := 0       side key 1750Hz TX tone (older style repeater access)
-ENABLE_PWRON_PASSWORD              := 0       power-on password stuff
-ENABLE_DTMF_CALLING                := 0       DTMF calling fuctionality, sending calls, receiving calls, group calls, contacts list etc.
-
-ENABLE_BIG_FREQ                    := 1       big font frequencies (like original QS firmware)
-ENABLE_SMALL_BOLD                  := 1       bold channel name/no. (when name + freq channel display mode)
-ENABLE_KEEP_MEM_NAME               := 1       maintain channel name when (re)saving memory channel
-ENABLE_WIDE_RX                     := 1       full 18MHz to 1300MHz RX (though front-end/PA not designed for full range)
-ENABLE_TX_WHEN_AM                  := 0       allow TX (always FM) when RX is set to AM
-ENABLE_F_CAL_MENU                  := 0       enable the radios hidden frequency calibration menu
-ENABLE_SHOW_CHARGE_LEVEL           := 0       show the charge level when the radio is on charge
-ENABLE_REVERSE_BAT_SYMBOL          := 0       mirror the battery symbol on the status bar (+ pole on the right)
-ENABLE_NO_CODE_SCAN_TIMEOUT        := 1       disable 32-sec CTCSS/DCS scan timeout (press exit butt instead of time-out to end scan)
-ENABLE_SQUELCH_MORE_SENSITIVE      := 0       make squelch levels a little bit more sensitive - this has been reported to cause radio freeze in presence of strong signals
-ENABLE_FASTER_CHANNEL_SCAN         := 1       increases the channel scan speed, but the squelch is also made more twitchy
-ENABLE_RSSI_BAR                    := 1       enable a dBm/Sn RSSI bar graph level in place of the little antenna symbols
-ENABLE_AUDIO_BAR                   := 1       experimental, display an audio bar level when TX'ing
-ENABLE_COPY_CHAN_TO_VFO            := 1       copy current channel into the other VFO. Long press `1 BAND` when in channel mode
-ENABLE_SPECTRUM                    := 1       fagci spectrum analyzer, activated with `F` + `5 NOAA`
-ENABLE_REDUCE_LOW_POWER            := 1       makes low power settings even lower (L=0.45W M=3W H=4.7W (f=147Mhz))
-ENABLE_BYP_RAW_DEMODULATORS        := 0       additional BYP (bypass?) and RAW demodulation options, proved not to be very useful, but it is there if you want to experiment
-ENABLE_BLMIN_TMP_OFF               := 0       additional function for configurable buttons that toggles `BLMin` on and off wihout saving it to the EEPROM
-ENABLE_SCAN_RANGES                 := 1       scan range mode for frequency scanning, see wiki for instructions (radio operation -> frequency scanning)
-ENABLE_SPECTRUM_COPY_VFO           := 1       pressing MENU in spectrum mode will exit and copy current peak frequency, bw, step, modulation to current VFO, also entering spectrum will carry these settings from VFO (full integration)
-ENABLE_SPECTRUM_SHOW_CHANNEL_NAME  := 1       shows channel number and channel name of the peak frequency in spectrum
-ENABLE_ADJUSTABLE_RX_GAIN_SETTINGS := 1       keeps the rx gain settings set in spectrum mode after exit (otherwise these are always overwritten to default value), this makes much more sense considering that we have a radio with user adjustable gain so why not use it to adjust to current radio conditions, maximum gain allows to greatly increase reception in scan memory channels mode (in this configuration default gain settings are only set at boot and when exiting AM modulation mode to set it to sane value after am fix)
-ENABLE_SPECTRUM_CHANNEL_SCAN       := 1       this enables spectrum channel scan mode (enter by going into memory mode and press F+5, this allows SUPER fast channel scanning (4.5x faster than regular scanning), regular scan of 200 memory channels takes roughly 18 seconds, spectrum memory scan takes roughly 4 seconds, if you have less channels stored i.e 50 - the spectrum memory scan will take only **1 second**
-ENABLE_MESSENGER                   := 1       enable messenger
-ENABLE_MESSENGER_FSK_MUTE          := 1       mutes speaker once it detects fsk sync word (might cause unintentional mutes during ctcss rx)
-ENABLE_MESSENGER_NOTIFICATION      := 1       enable messenger delivery notification
-ENABLE_MESSENGER_UART              := 0       enable sending messages via serial with SMS:content command (unreliable)
-ENABLE_ENCRYPTION                  := 1       enable ChaCha20 256 bit encryption for messenger
-```
-
-
-## Compiler
-
-arm-none-eabi GCC version 10.3.1 is recommended, which is the current version on Ubuntu 22.04.03 LTS.
-Other versions may generate a flash file that is too big.
-You can get an appropriate version from: https://developer.arm.com/downloads/-/gnu-rm
-
-clang may be used but isn't fully supported. Resulting binaries may also be bigger.
-You can get it from: https://releases.llvm.org/download.html
-
-## Building
-
-If you have docker installed you can use [compile-with-docker.bat](./compile-with-docker.bat) (Windows) or [compile-with-docker.sh](./compile-with-docker.sh) (Linux/Mac), the output files are created in `compiled-firmware` folder. This method gives significantly smaller binaries, I've seen differences up to 1kb, so it can fit more functionalities this way. The challenge can be (or not) installing docker itself.
-
-
-1. To compile:
-```
+或使用 Docker 编译：
+```bash
 make docker
 ```
-2. To compile and flash:
-```
-make run
-```
 
-## Credits
+> [!WARNING]
+> 1. 刷机前请务必备份原机出厂校准数据（macOS 推荐使用 `K5K1 Prog`）。
+> 2. 首次刷入后请进菜单确认 **`RxOffs` 为 `0`**，避免读取到旧 EEPROM 中的随机偏移导致无法发射或频偏。
+> 3. 请严格遵守当地无线电管理法规：日常测试请接假负载或在合规频段低功率短测，切勿在非紧急场合对外发射 `SOS` 信号，切勿将自动应答监听功能用于侵犯他人隐私等违法用途。使用者须自行承担刷机与使用风险。
 
-Many thanks to various people on Telegram for putting up with me during this effort and helping:
+---
 
-* [OneOfEleven](https://github.com/OneOfEleven)
-* [DualTachyon](https://github.com/DualTachyon)
-* [Egzumer](https://github.com/egzumer)
-* [Joaquimorg](https://github.com/joaquimorg)
-* [Mikhail](https://github.com/fagci)
-* [Andrej](https://github.com/Tunas1337)
-* [Manuel](https://github.com/manujedi)
-* @wagner
-* @Lohtse Shar
-* @Davide
-* @Ismo OH2FTG
-* @d1ced95
-* [@Matoz](https://github.com/spm81)
-* and others I forget
+## 致谢与许可
 
-<a href="https://github.com/kamilsss655/uv-k5-firmware-custom/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=kamilsss655/uv-k5-firmware-custom" />
-</a>
+感谢原版与上游开源作者的杰出工作：
+- [kamilsss655](https://github.com/kamilsss655/uv-k5-firmware-custom)
+- [egzumer](https://github.com/egzumer/uv-k5-firmware-custom)
+- [OneOfEleven](https://github.com/OneOfEleven)
+- [DualTachyon](https://github.com/DualTachyon)
+- [fagci](https://github.com/fagci)
 
-## How to contribute
-
-Thank you for your interest in contributing to this project! Here are some of the many ways in which you can help:
-
-* Report bugs
-* Suggest improvements
-* Audit the source code
-* Submit PRs to fix bugs or implement features
-* Test new releases and updates
-* Record videos and post on other platforms
-* Spread the word about this project
-* Write and edit the documentation
-* Donate to the project using the "Sponsor" button
-   
-## License
-
-Original work Copyright 2023 Dual Tachyon
-https://github.com/DualTachyon
-
-Modified work Copyright 2024 kamilsss655
-https://github.com/kamilsss655
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+本项目遵循 [Apache License 2.0](./LICENSE) 开源协议。
