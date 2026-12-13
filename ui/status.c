@@ -39,6 +39,9 @@
 #ifdef ENABLE_MESSENGER
 	#include "app/messenger.h"
 #endif
+#ifdef ENABLE_RXTX_BEACON
+	#include "app/rxtx.h"
+#endif
 
 void UI_DisplayStatus()
 {
@@ -137,29 +140,40 @@ void UI_DisplayStatus()
 	#endif
 
 	x++;
-	if(!SCANNER_IsScanning()) {
-		uint8_t dw = (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) + (gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF) * 2;
-		if(dw == 1 || dw == 3) { // DWR - dual watch + respond
-			if(gDualWatchActive) 
-				memmove(line + x, BITMAP_TDR1, sizeof(BITMAP_TDR1) - (dw==1?0:5));
-			else 
-				memmove(line + x + 3, BITMAP_TDR2, sizeof(BITMAP_TDR2));
-		}
-		else if(dw == 2) { // XB - crossband
-			memmove(line + x, BITMAP_XB, sizeof(BITMAP_XB));
-		}
+	#ifdef ENABLE_RXTX_BEACON
+	if (gRxtxActive)
+	{
+		memmove(line + x, BITMAP_RXTX, sizeof(BITMAP_RXTX));
+		x1 = x + sizeof(BITMAP_RXTX);
+		x += sizeof(BITMAP_RXTX) + 2;
 	}
-	x += sizeof(BITMAP_TDR1) + 2;
-	
-	#ifdef ENABLE_VOX
-		// VOX indicator
-		if (gEeprom.VOX_SWITCH)
-		{
-			memmove(line + x, BITMAP_VOX, sizeof(BITMAP_VOX));
-			x1 = x + sizeof(BITMAP_VOX);
-		}
-		x += sizeof(BITMAP_VOX) + 2;
+	else
 	#endif
+	{
+		if(!SCANNER_IsScanning()) {
+			uint8_t dw = (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) + (gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF) * 2;
+			if(dw == 1 || dw == 3) { // DWR - dual watch + respond
+				if(gDualWatchActive) 
+					memmove(line + x, BITMAP_TDR1, sizeof(BITMAP_TDR1) - (dw==1?0:5));
+				else 
+					memmove(line + x + 3, BITMAP_TDR2, sizeof(BITMAP_TDR2));
+			}
+			else if(dw == 2) { // XB - crossband
+				memmove(line + x, BITMAP_XB, sizeof(BITMAP_XB));
+			}
+		}
+		x += sizeof(BITMAP_TDR1) + 2;
+		
+		#ifdef ENABLE_VOX
+			// VOX indicator
+			if (gEeprom.VOX_SWITCH)
+			{
+				memmove(line + x, BITMAP_VOX, sizeof(BITMAP_VOX));
+				x1 = x + sizeof(BITMAP_VOX);
+			}
+			x += sizeof(BITMAP_VOX) + 2;
+		#endif
+	}
 
 	x = MAX(x, 61u);
 	x1 = x;

@@ -130,6 +130,9 @@ const t_menu_item MenuList[] =
 	{"SOSLED", VOICE_ID_INVALID,                       MENU_SOS_LED       }, // SOS flashlight sync
 	{"SOSInt", VOICE_ID_INVALID,                       MENU_SOS_INT       }, // SOS TX interval
 #endif
+#ifdef ENABLE_RXTX_BEACON
+	{"RXTXTm", VOICE_ID_INVALID,                       MENU_RXTX_TIME     }, // RXTX auto-reply TX duration
+#endif
 	{"Sql",    VOICE_ID_SQUELCH,                       MENU_SQL           },
 	// hidden menu items from here on
 	// enabled if pressing both the PTT and upper side button at power-on
@@ -205,6 +208,16 @@ const char gSubMenu_SAVE[][4] =
 		"30 sec",
 		"60 sec",
 		"120 sec"
+	};
+#endif
+
+#ifdef ENABLE_RXTX_BEACON
+	const char gSubMenu_RXTX_TIME[][8] =
+	{
+		"15 sec",
+		"30 sec",
+		"60 sec",
+		"TOT"
 	};
 #endif
 
@@ -805,6 +818,12 @@ void UI_DisplayMenu(void)
 			#ifdef ENABLE_SOS_BEACON
 				case MENU_SOS_INT:
 					strcpy(String, gSubMenu_SOS_INT[gSubMenuSelection]);
+					break;
+			#endif
+
+			#ifdef ENABLE_RXTX_BEACON
+				case MENU_RXTX_TIME:
+					strcpy(String, gSubMenu_RXTX_TIME[gSubMenuSelection]);
 					break;
 			#endif
 

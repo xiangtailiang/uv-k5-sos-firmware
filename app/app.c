@@ -74,6 +74,9 @@
 #ifdef ENABLE_SOS_BEACON
 	#include "app/sos.h"
 #endif
+#ifdef ENABLE_RXTX_BEACON
+	#include "app/rxtx.h"
+#endif
 
 #ifdef ENABLE_MESSENGER_NOTIFICATION
 	bool gPlayMSGRing = false;
@@ -450,10 +453,19 @@ void APP_StartListening(FUNCTION_Type_t Function)
 	// clear the other vfo's rssi level (to hide the antenna symbol)
 	gVFO_RSSI_bar_level[(chan + 1) & 1u] = 0;
 
-	AUDIO_AudioPathOn();
-	gEnableSpeaker = true;
+	#ifdef ENABLE_RXTX_BEACON
+	if (!gRxtxActive)
+	#endif
+	{
+		AUDIO_AudioPathOn();
+		gEnableSpeaker = true;
+	}
 
-	if (gSetting_backlight_on_tx_rx >= BACKLIGHT_ON_TR_RX)
+	if (gSetting_backlight_on_tx_rx >= BACKLIGHT_ON_TR_RX
+	#ifdef ENABLE_RXTX_BEACON
+		&& !gRxtxActive
+	#endif
+	)
 		BACKLIGHT_TurnOn();
 
 	if (gScanStateDir != SCAN_OFF)
@@ -837,6 +849,13 @@ void APP_Update(void)
 	}
 #endif
 
+	#ifdef ENABLE_RXTX_BEACON
+	if (gRxtxActive && gCurrentFunction == FUNCTION_TRANSMIT && (gTxTimeoutReached || gSerialConfigCountDown_500ms > 0))
+	{	// RXTX beacon timed out -> stop TX silently and return to standby
+		RXTX_EndTx();
+	}
+	else
+	#endif
 	if (gCurrentFunction == FUNCTION_TRANSMIT && (gTxTimeoutReached || gSerialConfigCountDown_500ms > 0))
 	{	// transmitter timed out or must de-key
 		gTxTimeoutReached = false;
@@ -939,6 +958,9 @@ void APP_Update(void)
 		    gScanStateDir != SCAN_OFF         ||
 		    gCssBackgroundScan                      ||
 		    gScreenToDisplay != DISPLAY_MAIN  
+#ifdef ENABLE_RXTX_BEACON
+			|| !RXTX_AllowPowerSave()
+#endif
 #ifdef ENABLE_DTMF_CALLING			
 			|| gDTMF_CallState != DTMF_CALL_STATE_NONE
 #endif
@@ -1263,6 +1285,9 @@ void APP_TimeSlice10ms(void)
 	#ifdef ENABLE_SOS_BEACON
 		SOS_TimeSlice10ms();
 	#endif
+	#ifdef ENABLE_RXTX_BEACON
+		RXTX_TimeSlice10ms();
+	#endif
 	
 #ifdef ENABLE_AIRCOPY
 	if (gScreenToDisplay == DISPLAY_AIRCOPY && gAircopyState == AIRCOPY_TRANSFER && gAirCopyIsSendMode == 1)
@@ -1464,6 +1489,9 @@ void APP_TimeSlice500ms(void)
 			#ifdef ENABLE_SOS_BEACON
 				&& gScreenToDisplay != DISPLAY_SOS
 			#endif
+			#ifdef ENABLE_RXTX_BEACON
+				&& !gRxtxActive
+			#endif
 			)
 			{
 				if (--gKeyLockCountdown == 0)
@@ -1630,7 +1658,11 @@ void APP_TimeSlice500ms(void)
 
 static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
-	if (Key == KEY_EXIT && !BACKLIGHT_IsOn() && gEeprom.BACKLIGHT_TIME > 0)
+	if (Key == KEY_EXIT && !BACKLIGHT_IsOn() && gEeprom.BACKLIGHT_TIME > 0
+	#ifdef ENABLE_RXTX_BEACON
+		&& !gRxtxActive
+	#endif
+	)
 	{	// just turn the light on for now so the user can see what's what
 		BACKLIGHT_TurnOn();
 		gBeepToPlay = BEEP_NONE;
@@ -1677,6 +1709,9 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 				!(Key == KEY_PTT && s != BACKLIGHT_ON_TR_TX && s != BACKLIGHT_ON_TR_TXRX) 
 				// not in the backlight menu
 				&& !(gScreenToDisplay == DISPLAY_MENU && ( m == MENU_ABR || m == MENU_ABR_MAX || m == MENU_ABR_MIN))
+				#ifdef ENABLE_RXTX_BEACON
+				&& !(gRxtxActive && Key != KEY_EXIT)
+				#endif
 			) 
 		{
 			BACKLIGHT_TurnOn();
@@ -1813,6 +1848,14 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 		if (gSosActive)
 		{
 			SOS_ProcessKeys(Key, bKeyPressed, bKeyHeld);
+			goto Skip;
+		}
+		#endif
+
+		#ifdef ENABLE_RXTX_BEACON
+		if (gRxtxActive)
+		{
+			RXTX_ProcessKeys(Key, bKeyPressed, bKeyHeld);
 			goto Skip;
 		}
 		#endif

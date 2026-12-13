@@ -619,6 +619,16 @@ void BOARD_EEPROM_Init(void)
 			gEeprom.SOS_INTERVAL   = (sosInt < 3) ? sosInt : 1;
 		}
 	#endif
+	#ifdef ENABLE_RXTX_BEACON
+		if (Data[2] == 0xFF || ((Data[2] & (1u << 5)) == 0))
+		{
+			gEeprom.RXTX_TX_TIME = 1; // 30 sec default
+		}
+		else
+		{
+			gEeprom.RXTX_TX_TIME = (Data[2] >> 3) & 3u;
+		}
+	#endif
 	gEeprom.TX_VFO                         = (Data[3] <  2) ? Data[3] : 0;
 	gEeprom.BATTERY_TYPE                   = (Data[4] < BATTERY_TYPE_UNKNOWN) ? Data[4] : BATTERY_TYPE_1600_MAH;
 	gEeprom.SQL_TONE                       = (Data[5] <  ARRAY_SIZE(CTCSS_Options)) ? Data[5] : 50;

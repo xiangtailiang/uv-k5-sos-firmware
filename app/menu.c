@@ -274,6 +274,12 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 			*pMax = ARRAY_SIZE(gSubMenu_SOS_INT) - 1;
 			break;
 #endif
+#ifdef ENABLE_RXTX_BEACON
+		case MENU_RXTX_TIME:
+			*pMin = 0;
+			*pMax = ARRAY_SIZE(gSubMenu_RXTX_TIME) - 1;
+			break;
+#endif
 
 		case MENU_AM:
 			*pMin = 0;
@@ -850,6 +856,11 @@ void MENU_AcceptSetting(void)
 			gEeprom.SOS_INTERVAL = gSubMenuSelection;
 			break;
 #endif
+#ifdef ENABLE_RXTX_BEACON
+		case MENU_RXTX_TIME:
+			gEeprom.RXTX_TX_TIME = gSubMenuSelection;
+			break;
+#endif
 
 		case MENU_F1SHRT:
 		case MENU_F1LONG:
@@ -997,6 +1008,11 @@ void MENU_ShowCurrentSetting(void)
 
 			case MENU_SOS_INT:
 				gSubMenuSelection = gEeprom.SOS_INTERVAL;
+				break;
+		#endif
+		#ifdef ENABLE_RXTX_BEACON
+			case MENU_RXTX_TIME:
+				gSubMenuSelection = gEeprom.RXTX_TX_TIME;
 				break;
 		#endif
 

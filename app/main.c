@@ -51,6 +51,9 @@
 #ifdef ENABLE_SOS_BEACON
 	#include "app/sos.h"
 #endif
+#ifdef ENABLE_RXTX_BEACON
+	#include "app/rxtx.h"
+#endif
 
 void toggle_chan_scanlist(void)
 {	// toggle the selected channels scanlist setting
@@ -322,6 +325,16 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 						gWasFKeyPressed = false;
 						gUpdateStatus   = true;
 						SOS_Start();
+						return;
+					}
+				#endif
+
+				#ifdef ENABLE_RXTX_BEACON
+					if (Key == KEY_8 && gWasFKeyPressed)
+					{
+						gWasFKeyPressed = false;
+						gUpdateStatus   = true;
+						RXTX_Start();
 						return;
 					}
 				#endif

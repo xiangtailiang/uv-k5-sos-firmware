@@ -78,6 +78,9 @@ enum
 	MENU_SOS_LED,
 	MENU_SOS_INT,
 #endif
+#ifdef ENABLE_RXTX_BEACON
+	MENU_RXTX_TIME,
+#endif
 	MENU_BEEP,
 #ifdef ENABLE_VOICE
 	MENU_VOICE,
@@ -176,6 +179,9 @@ extern const char        gSubMenu_MSG_MODULATION[3][10];
 #endif
 #ifdef ENABLE_SOS_BEACON
 extern const char        gSubMenu_SOS_INT[3][8];
+#endif
+#ifdef ENABLE_RXTX_BEACON
+extern const char        gSubMenu_RXTX_TIME[4][8];
 #endif
 
 typedef struct {char* name; uint8_t id;} t_sidefunction;

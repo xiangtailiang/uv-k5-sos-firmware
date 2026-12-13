@@ -129,8 +129,17 @@ void SETTINGS_SaveSettings(void)
 		State[0] = false;
 	#endif
 	State[1] = gEeprom.ROGER;
-	#ifdef ENABLE_SOS_BEACON
-		State[2] = (gEeprom.SOS_LED_ENABLE ? 1u : 0u) | ((gEeprom.SOS_INTERVAL & 3u) << 1);
+	#if defined(ENABLE_SOS_BEACON) || defined(ENABLE_RXTX_BEACON)
+	{
+		uint8_t beaconCfg = 0;
+		#ifdef ENABLE_SOS_BEACON
+			beaconCfg |= (gEeprom.SOS_LED_ENABLE ? 1u : 0u) | ((gEeprom.SOS_INTERVAL & 3u) << 1);
+		#endif
+		#ifdef ENABLE_RXTX_BEACON
+			beaconCfg |= ((gEeprom.RXTX_TX_TIME & 3u) << 3) | (1u << 5);
+		#endif
+		State[2] = beaconCfg;
+	}
 	#endif
 	State[3] = gEeprom.TX_VFO;
 	State[4] = gEeprom.BATTERY_TYPE;

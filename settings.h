@@ -274,6 +274,9 @@ typedef struct {
 	bool                  SOS_LED_ENABLE;
 	uint8_t               SOS_INTERVAL; // 0=30s, 1=60s, 2=120s
 #endif
+#ifdef ENABLE_RXTX_BEACON
+	uint8_t               RXTX_TX_TIME; // 0=15s, 1=30s, 2=60s, 3=TOT
+#endif
 } EEPROM_Config_t;
 
 extern EEPROM_Config_t gEeprom;

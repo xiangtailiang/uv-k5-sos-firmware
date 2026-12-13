@@ -45,6 +45,9 @@
 #ifdef ENABLE_MESSENGER
 	#include "app/messenger.h"
 #endif
+#ifdef ENABLE_RXTX_BEACON
+	#include "app/rxtx.h"
+#endif
 
 FUNCTION_Type_t gCurrentFunction;
 
@@ -226,10 +229,15 @@ void FUNCTION_Select(FUNCTION_Type_t Function)
 			// turn the RED LED on
 			BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, true);
 
-			DTMF_Reply();
+			#ifdef ENABLE_RXTX_BEACON
+			if (!gRxtxActive)
+			#endif
+			{
+				DTMF_Reply();
 
-			if (gCurrentVfo->DTMF_PTT_ID_TX_MODE == PTT_ID_APOLLO)
-				BK4819_PlaySingleTone(2525, 250, 0, gEeprom.DTMF_SIDE_TONE);
+				if (gCurrentVfo->DTMF_PTT_ID_TX_MODE == PTT_ID_APOLLO)
+					BK4819_PlaySingleTone(2525, 250, 0, gEeprom.DTMF_SIDE_TONE);
+			}
 
 			#if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
 				if (gAlarmState != ALARM_STATE_OFF)
@@ -257,8 +265,12 @@ void FUNCTION_Select(FUNCTION_Type_t Function)
 			else
 				BK4819_DisableScramble();
 
-			if (gSetting_backlight_on_tx_rx == BACKLIGHT_ON_TR_TX || 
-			    gSetting_backlight_on_tx_rx == BACKLIGHT_ON_TR_TXRX)
+			if ((gSetting_backlight_on_tx_rx == BACKLIGHT_ON_TR_TX || 
+			     gSetting_backlight_on_tx_rx == BACKLIGHT_ON_TR_TXRX)
+			#ifdef ENABLE_RXTX_BEACON
+				&& !gRxtxActive
+			#endif
+			)
 				BACKLIGHT_TurnOn();
 
 			break;

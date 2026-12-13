@@ -11,7 +11,7 @@ ENABLE_LTO                    := 1
 
 # ---- STOCK QUANSHENG FERATURES ----
 ENABLE_UART                   := 1
-ENABLE_AIRCOPY                := 1
+ENABLE_AIRCOPY                := 0
 ENABLE_FMRADIO                := 1
 ENABLE_NOAA                   := 0
 ENABLE_VOICE                  := 0
@@ -51,6 +51,7 @@ ENABLE_MESSENGER_NOTIFICATION           := 0
 ENABLE_MESSENGER_UART                   := 0
 ENABLE_ENCRYPTION                       := 0
 ENABLE_SOS_BEACON                       := 1
+ENABLE_RXTX_BEACON                      := 1
 
 #############################################################
 
@@ -170,6 +171,9 @@ endif
 ifeq ($(ENABLE_SOS_BEACON),1)
 	OBJS += app/sos.o
 	OBJS += ui/sos.o
+endif
+ifeq ($(ENABLE_RXTX_BEACON),1)
+	OBJS += app/rxtx.o
 endif
 
 ifeq ($(OS), Windows_NT)
@@ -381,6 +385,9 @@ ifeq ($(ENABLE_ENCRYPTION),1)
 endif
 ifeq ($(ENABLE_SOS_BEACON),1)
 	CFLAGS  += -DENABLE_SOS_BEACON
+endif
+ifeq ($(ENABLE_RXTX_BEACON),1)
+	CFLAGS  += -DENABLE_RXTX_BEACON
 endif
 
 LDFLAGS =
