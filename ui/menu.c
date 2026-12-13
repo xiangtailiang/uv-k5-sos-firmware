@@ -126,6 +126,10 @@ const t_menu_item MenuList[] =
 	{"MsgAck", VOICE_ID_INVALID,                       MENU_MSG_ACK       }, // messenger respond ACK
 	{"MsgMod", VOICE_ID_INVALID,                       MENU_MSG_MODULATION}, // messenger modulation
 #endif
+#ifdef ENABLE_SOS_BEACON
+	{"SOSLED", VOICE_ID_INVALID,                       MENU_SOS_LED       }, // SOS flashlight sync
+	{"SOSInt", VOICE_ID_INVALID,                       MENU_SOS_INT       }, // SOS TX interval
+#endif
 	{"Sql",    VOICE_ID_SQUELCH,                       MENU_SQL           },
 	// hidden menu items from here on
 	// enabled if pressing both the PTT and upper side button at power-on
@@ -192,6 +196,15 @@ const char gSubMenu_SAVE[][4] =
 		"FSK 450",
 		"FSK 700",
 		"AFSK 1.2K"
+	};
+#endif
+
+#ifdef ENABLE_SOS_BEACON
+	const char gSubMenu_SOS_INT[][8] =
+	{
+		"30 sec",
+		"60 sec",
+		"120 sec"
 	};
 #endif
 
@@ -684,6 +697,9 @@ void UI_DisplayMenu(void)
 				case MENU_MSG_RX:
 				case MENU_MSG_ACK:
 			#endif
+			#ifdef ENABLE_SOS_BEACON
+				case MENU_SOS_LED:
+			#endif
 			case MENU_350TX:
 			case MENU_200TX:
 			case MENU_500TX:
@@ -783,6 +799,12 @@ void UI_DisplayMenu(void)
 			#ifdef ENABLE_MESSENGER
 				case MENU_MSG_MODULATION:
 					strcpy(String, gSubMenu_MSG_MODULATION[gSubMenuSelection]);
+					break;
+			#endif
+
+			#ifdef ENABLE_SOS_BEACON
+				case MENU_SOS_INT:
+					strcpy(String, gSubMenu_SOS_INT[gSubMenuSelection]);
 					break;
 			#endif
 

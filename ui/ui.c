@@ -40,6 +40,9 @@
 #ifdef ENABLE_MESSENGER
 	#include "ui/messenger.h"
 #endif
+#ifdef ENABLE_SOS_BEACON
+	#include "ui/sos.h"
+#endif
 
 GUI_DisplayType_t gScreenToDisplay;
 GUI_DisplayType_t gRequestDisplayScreen = DISPLAY_INVALID;
@@ -79,6 +82,12 @@ void GUI_DisplayScreen(void)
 		#ifdef ENABLE_AIRCOPY
 			case DISPLAY_AIRCOPY:
 				UI_DisplayAircopy();
+				break;
+		#endif
+
+		#ifdef ENABLE_SOS_BEACON
+			case DISPLAY_SOS:
+				UI_DisplaySOS();
 				break;
 		#endif
 

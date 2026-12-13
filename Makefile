@@ -11,7 +11,7 @@ ENABLE_LTO                    := 1
 
 # ---- STOCK QUANSHENG FERATURES ----
 ENABLE_UART                   := 1
-ENABLE_AIRCOPY                := 0
+ENABLE_AIRCOPY                := 1
 ENABLE_FMRADIO                := 1
 ENABLE_NOAA                   := 0
 ENABLE_VOICE                  := 0
@@ -44,12 +44,13 @@ ENABLE_SCAN_RANGES                      := 1
 ENABLE_SPECTRUM_COPY_VFO                := 1
 ENABLE_SPECTRUM_SHOW_CHANNEL_NAME       := 1
 ENABLE_SPECTRUM_CHANNEL_SCAN            := 1
-ENABLE_MESSENGER                        := 1
-ENABLE_MESSENGER_DELIVERY_NOTIFICATION  := 1
-ENABLE_MESSENGER_FSK_MUTE               := 1
-ENABLE_MESSENGER_NOTIFICATION           := 1
+ENABLE_MESSENGER                        := 0
+ENABLE_MESSENGER_DELIVERY_NOTIFICATION  := 0
+ENABLE_MESSENGER_FSK_MUTE               := 0
+ENABLE_MESSENGER_NOTIFICATION           := 0
 ENABLE_MESSENGER_UART                   := 0
-ENABLE_ENCRYPTION                       := 1
+ENABLE_ENCRYPTION                       := 0
+ENABLE_SOS_BEACON                       := 1
 
 #############################################################
 
@@ -166,6 +167,10 @@ ifeq ($(ENABLE_ENCRYPTION),1)
 	OBJS += external/chacha/chacha.o
 	OBJS += helper/crypto.o
 endif
+ifeq ($(ENABLE_SOS_BEACON),1)
+	OBJS += app/sos.o
+	OBJS += ui/sos.o
+endif
 
 ifeq ($(OS), Windows_NT)
 	TOP := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
@@ -178,13 +183,11 @@ ifdef OS # windows
    FixPath = $(subst /,\,$1)
    WHERE = where
    NULL_OUTPUT = nul
-else # unix
-   ifeq ($(shell uname), Linux)
-      RM = rm -f
-      FixPath = $1
-	  WHERE = which
-	  NULL_OUTPUT = /dev/null
-   endif
+else # unix (Linux / macOS)
+   RM = rm -f
+   FixPath = $1
+   WHERE = which
+   NULL_OUTPUT = /dev/null
 endif
 
 AS = arm-none-eabi-gcc
@@ -206,15 +209,8 @@ endif
 OBJCOPY = arm-none-eabi-objcopy
 SIZE = arm-none-eabi-size
 
-AUTHOR_STRING := NUNU
-# the user might not have/want git installed
-# can set own version string here (max 7 chars)
-ifneq (, $(shell $(WHERE) git))
-	VERSION_STRING := $(shell git describe --tags --exact-match 2>$(NULL_OUTPUT))
-	ifeq (, $(VERSION_STRING))
-    	VERSION_STRING := $(shell git rev-parse --short HEAD)
-	endif
-endif
+AUTHOR_STRING := SOS
+VERSION_STRING := 1.0
 #VERSION_STRING := 230930b
 
 
@@ -225,7 +221,7 @@ endif
 
 CFLAGS =
 ifeq ($(ENABLE_CLANG),0)
-	# Highest optimization settings (possible breaking changes):
+	# Optimization for size
 	CFLAGS += -Oz -Wall -Werror -mcpu=cortex-m0 -fno-delete-null-pointer-checks -std=c11 -MMD
 	# Standard settings:
 	#CFLAGS += -Os -Wall -Werror -mcpu=cortex-m0 -fno-builtin -fshort-enums -fno-delete-null-pointer-checks -std=c11 -MMD
@@ -383,6 +379,9 @@ endif
 ifeq ($(ENABLE_ENCRYPTION),1)
 	CFLAGS  += -DENABLE_ENCRYPTION
 endif
+ifeq ($(ENABLE_SOS_BEACON),1)
+	CFLAGS  += -DENABLE_SOS_BEACON
+endif
 
 LDFLAGS =
 ifeq ($(ENABLE_CLANG),0)
@@ -393,7 +392,12 @@ else
 endif
 
 # Use newlib-nano instead of newlib
-LDFLAGS += --specs=nano.specs
+NEWLIB_SYSROOT ?= $(HOME)/.platformio/packages/toolchain-gccarmnoneeabi/arm-none-eabi
+ifneq ($(wildcard $(NEWLIB_SYSROOT)/lib/nano.specs),)
+	LDFLAGS += -L$(NEWLIB_SYSROOT)/lib/thumb/v6-m -L$(NEWLIB_SYSROOT)/lib -specs=$(NEWLIB_SYSROOT)/lib/nano.specs
+else
+	LDFLAGS += --specs=nano.specs
+endif
 
 ifeq ($(ENABLE_LTO),0)
 	# Throw away unneeded func/data sections like LTO does
@@ -410,6 +414,9 @@ INC =
 INC += -I $(TOP)
 INC += -I $(TOP)/external/CMSIS_5/CMSIS/Core/Include/
 INC += -I $(TOP)/external/CMSIS_5/Device/ARM/ARMCM0/Include
+ifneq ($(wildcard $(NEWLIB_SYSROOT)/include/stdint.h),)
+	INC += -isystem $(NEWLIB_SYSROOT)/include
+endif
 
 LIBS =
 
@@ -434,13 +441,8 @@ ifndef MY_PYTHON
 	$(info )
 	$(info !!!!!!!! PYTHON NOT FOUND, *.PACKED.BIN WON'T BE BUILT)
 	$(info )
-else ifneq (,$(HAS_CRCMOD))
-	$(info )
-	$(info !!!!!!!! CRCMOD NOT INSTALLED, *.PACKED.BIN WON'T BE BUILT)
-	$(info !!!!!!!! run: pip install crcmod)
-	$(info )
 else
-	-$(MY_PYTHON) fw-pack.py $<.bin $(AUTHOR_STRING) $(VERSION_STRING) $<.packed.bin
+	$(MY_PYTHON) fw-pack.py $<.bin $(AUTHOR_STRING) $(VERSION_STRING) $<.packed.bin
 endif
 
 	$(SIZE) $<

@@ -71,6 +71,9 @@
 #ifdef ENABLE_ENCRYPTION
 	#include "helper/crypto.h"
 #endif
+#ifdef ENABLE_SOS_BEACON
+	#include "app/sos.h"
+#endif
 
 #ifdef ENABLE_MESSENGER_NOTIFICATION
 	bool gPlayMSGRing = false;
@@ -510,7 +513,11 @@ void APP_StartListening(FUNCTION_Type_t Function)
 	if (Function == FUNCTION_MONITOR)
 #endif
 	{	// squelch is disabled
-		if (gScreenToDisplay != DISPLAY_MENU)     // 1of11 .. don't close the menu
+		if (gScreenToDisplay != DISPLAY_MENU
+		#ifdef ENABLE_SOS_BEACON
+			&& gScreenToDisplay != DISPLAY_SOS
+		#endif
+		)     // 1of11 .. don't close the menu
 			GUI_SelectNextDisplay(DISPLAY_MAIN);
 	}
 	else
@@ -1253,6 +1260,9 @@ void APP_TimeSlice10ms(void)
 
 	
 	SCANNER_TimeSlice10ms();
+	#ifdef ENABLE_SOS_BEACON
+		SOS_TimeSlice10ms();
+	#endif
 	
 #ifdef ENABLE_AIRCOPY
 	if (gScreenToDisplay == DISPLAY_AIRCOPY && gAircopyState == AIRCOPY_TRANSFER && gAirCopyIsSendMode == 1)
@@ -1450,7 +1460,11 @@ void APP_TimeSlice500ms(void)
 			if (gScanStateDir == SCAN_OFF && !SCANNER_IsScanning())
 		#endif
 		{
-			if (gEeprom.AUTO_KEYPAD_LOCK && gKeyLockCountdown > 0 && !gDTMF_InputMode && gScreenToDisplay != DISPLAY_MENU)
+			if (gEeprom.AUTO_KEYPAD_LOCK && gKeyLockCountdown > 0 && !gDTMF_InputMode && gScreenToDisplay != DISPLAY_MENU
+			#ifdef ENABLE_SOS_BEACON
+				&& gScreenToDisplay != DISPLAY_SOS
+			#endif
+			)
 			{
 				if (--gKeyLockCountdown == 0)
 					gEeprom.KEY_LOCK = true;     // lock the keyboard
@@ -1541,6 +1555,9 @@ void APP_TimeSlice500ms(void)
 
 	BATTERY_TimeSlice500ms();
 	SCANNER_TimeSlice500ms();
+	#ifdef ENABLE_SOS_BEACON
+		SOS_TimeSlice500ms();
+	#endif
 
 #ifdef ENABLE_DTMF_CALLING
 	if (gCurrentFunction != FUNCTION_TRANSMIT)
@@ -1792,6 +1809,14 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
 	if (!bFlag)
 	{
+		#ifdef ENABLE_SOS_BEACON
+		if (gSosActive)
+		{
+			SOS_ProcessKeys(Key, bKeyPressed, bKeyHeld);
+			goto Skip;
+		}
+		#endif
+
 		if (gCurrentFunction == FUNCTION_TRANSMIT)
 		{	// transmitting
 
@@ -1903,6 +1928,11 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 				#ifdef ENABLE_AIRCOPY
 					case DISPLAY_AIRCOPY:
 						AIRCOPY_ProcessKeys(Key, bKeyPressed, bKeyHeld);
+						break;
+				#endif
+				#ifdef ENABLE_SOS_BEACON
+					case DISPLAY_SOS:
+						SOS_ProcessKeys(Key, bKeyPressed, bKeyHeld);
 						break;
 				#endif
 				case DISPLAY_INVALID:

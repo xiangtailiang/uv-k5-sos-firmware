@@ -270,6 +270,10 @@ typedef struct {
 	uint32_t              RX_OFFSET;
 	uint8_t				  RX_AGC;
 	uint16_t              SQL_TONE;
+#ifdef ENABLE_SOS_BEACON
+	bool                  SOS_LED_ENABLE;
+	uint8_t               SOS_INTERVAL; // 0=30s, 1=60s, 2=120s
+#endif
 } EEPROM_Config_t;
 
 extern EEPROM_Config_t gEeprom;

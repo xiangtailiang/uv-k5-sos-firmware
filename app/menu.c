@@ -255,6 +255,9 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 		case MENU_MSG_RX:
 		case MENU_MSG_ACK:
 #endif
+#ifdef ENABLE_SOS_BEACON
+		case MENU_SOS_LED:
+#endif
 			*pMin = 0;
 			*pMax = ARRAY_SIZE(gSubMenu_OFF_ON) - 1;
 			break;
@@ -263,6 +266,12 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 		case MENU_MSG_MODULATION:
 			*pMin = 0;
 			*pMax = ARRAY_SIZE(gSubMenu_MSG_MODULATION) - 1;
+			break;
+#endif
+#ifdef ENABLE_SOS_BEACON
+		case MENU_SOS_INT:
+			*pMin = 0;
+			*pMax = ARRAY_SIZE(gSubMenu_SOS_INT) - 1;
 			break;
 #endif
 
@@ -832,6 +841,16 @@ void MENU_AcceptSetting(void)
 			gEeprom.BATTERY_TYPE = gSubMenuSelection;
 			break;
 
+#ifdef ENABLE_SOS_BEACON
+		case MENU_SOS_LED:
+			gEeprom.SOS_LED_ENABLE = (gSubMenuSelection != 0);
+			break;
+
+		case MENU_SOS_INT:
+			gEeprom.SOS_INTERVAL = gSubMenuSelection;
+			break;
+#endif
+
 		case MENU_F1SHRT:
 		case MENU_F1LONG:
 		case MENU_F2SHRT:
@@ -968,6 +987,16 @@ void MENU_ShowCurrentSetting(void)
 
 			case MENU_MSG_MODULATION:
 				gSubMenuSelection = gEeprom.MESSENGER_CONFIG.data.modulation;
+				break;
+		#endif
+
+		#ifdef ENABLE_SOS_BEACON
+			case MENU_SOS_LED:
+				gSubMenuSelection = gEeprom.SOS_LED_ENABLE ? 1 : 0;
+				break;
+
+			case MENU_SOS_INT:
+				gSubMenuSelection = gEeprom.SOS_INTERVAL;
 				break;
 		#endif
 

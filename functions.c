@@ -160,7 +160,11 @@ void FUNCTION_Select(FUNCTION_Type_t Function)
 
 			gUpdateStatus = true;
 
-			if (gScreenToDisplay != DISPLAY_MENU)     // 1of11 .. don't close the menu
+			if (gScreenToDisplay != DISPLAY_MENU
+			#ifdef ENABLE_SOS_BEACON
+				&& gScreenToDisplay != DISPLAY_SOS
+			#endif
+			)     // 1of11 .. don't close the menu
 				GUI_SelectNextDisplay(DISPLAY_MAIN);
 
 			return;

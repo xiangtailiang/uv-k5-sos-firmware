@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 
-import crcmod
+try:
+    import crcmod
+except ImportError:
+    crcmod = None
 import sys
 
 from itertools import cycle
@@ -30,10 +33,23 @@ if len(version) < 16:
 
 packed = obfuscate(plain[:0x2000] + version + plain[0x2000:])
 
-crc = crcmod.predefined.Crc('xmodem')
-crc.update(packed)
-digest = crc.digest()
-digest = bytes([digest[1], digest[0]])
+def crc16_xmodem(data: bytes) -> bytes:
+    if crcmod is not None:
+        crc = crcmod.predefined.Crc('xmodem')
+        crc.update(data)
+        d = crc.digest()
+        return bytes([d[1], d[0]])
+    crc = 0
+    for b in data:
+        crc ^= (b << 8)
+        for _ in range(8):
+            if crc & 0x8000:
+                crc = ((crc << 1) ^ 0x1021) & 0xFFFF
+            else:
+                crc = (crc << 1) & 0xFFFF
+    return bytes([crc & 0xFF, (crc >> 8) & 0xFF])
+
+digest = crc16_xmodem(packed)
 
 open(sys.argv[4], 'wb').write(packed + digest)
 

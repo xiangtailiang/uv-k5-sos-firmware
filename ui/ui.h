@@ -33,6 +33,9 @@ enum GUI_DisplayType_t
 	#ifdef ENABLE_MESSENGER
 		DISPLAY_MSG,
 	#endif
+	#ifdef ENABLE_SOS_BEACON
+		DISPLAY_SOS,
+	#endif
 	DISPLAY_INVALID = 0xFFu
 };
 

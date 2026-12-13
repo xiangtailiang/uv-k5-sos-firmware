@@ -48,6 +48,9 @@
 #ifdef ENABLE_MESSENGER
 	#include "app/messenger.h"
 #endif
+#ifdef ENABLE_SOS_BEACON
+	#include "app/sos.h"
+#endif
 
 void toggle_chan_scanlist(void)
 {	// toggle the selected channels scanlist setting
@@ -312,6 +315,16 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 					gInputBoxIndex        = 0;
 					gRequestDisplayScreen = DISPLAY_MAIN;
 				}
+
+				#ifdef ENABLE_SOS_BEACON
+					if (Key == KEY_9 && gWasFKeyPressed)
+					{
+						gWasFKeyPressed = false;
+						gUpdateStatus   = true;
+						SOS_Start();
+						return;
+					}
+				#endif
 
 				gWasFKeyPressed = false;
 				gUpdateStatus   = true;
